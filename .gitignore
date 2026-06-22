@@ -1,0 +1,7 @@
+# Ignora backup locali e file di test temporanei
+*.json
+!manifest.json
+node_modules/
+.DS_Store
+Thumbs.db
+*.log

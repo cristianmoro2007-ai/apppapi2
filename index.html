@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>MastroIdraulico - Gestione Interventi</title>
+  <!-- Apple Web App meta tags per PWA -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MastroIdraulico">
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/824/824054.png">
+  
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- BARRA DI NAVIGAZIONE SUPERIORE -->
+  <header class="header-bar">
+    <h1 id="app-title-display">
+      <span class="logo-emoji">🔧</span> MastroIdraulico
+    </h1>
+    <div class="header-actions">
+      <!-- Mostra il totale ore della giornata corrente -->
+      <span id="header-day-hours" class="job-hours" style="font-size: 13px; font-weight: 800;">0 ore oggi</span>
+    </div>
+  </header>
+
+  <!-- CONTENITORE PRINCIPALE VISTE -->
+  <main class="app-container">
+
+    <!-- 1. VISTA DASHBOARD (CALENDARIO & INTERVENTI) -->
+    <section id="view-dashboard" class="app-view active-view">
+      
+      <!-- Controlli Calendario -->
+      <div class="calendar-controls">
+        <button class="calendar-btn" id="btn-prev-day" aria-label="Giorno Precedente">◀</button>
+        
+        <div class="calendar-date-display" id="date-display-trigger">
+          <span class="date-text" id="current-date-text">22 Giugno 2026</span>
+          <span class="day-name" id="current-day-name">Lunedì</span>
+          <!-- Input Date nascosto sotto il testo per attivare il calendario nativo al click -->
+          <input type="date" id="calendar-datepicker" class="calendar-datepicker">
+        </div>
+        
+        <button class="calendar-btn" id="btn-next-day" aria-label="Giorno Successivo">▶</button>
+      </div>
+
+      <!-- Resoconto rapido del giorno -->
+      <div class="card" id="day-summary-card" style="padding: 12px; margin-bottom: 12px; display: flex; justify-content: space-around; text-align: center; font-size: 13px;">
+        <div>
+          <span style="display: block; color: var(--text-muted);">Lavori</span>
+          <strong id="summary-total-jobs" style="font-size: 16px;">0</strong>
+        </div>
+        <div style="border-left: 1px solid var(--border-color); height: 35px;"></div>
+        <div>
+          <span style="display: block; color: var(--text-muted);">Ore Totali</span>
+          <strong id="summary-total-hours" style="font-size: 16px;">0h</strong>
+        </div>
+        <div style="border-left: 1px solid var(--border-color); height: 35px;"></div>
+        <div>
+          <span style="display: block; color: var(--text-muted);">Da Incassare</span>
+          <strong id="summary-total-unpaid" style="font-size: 16px; color: var(--danger-border);">0</strong>
+        </div>
+      </div>
+
+      <!-- Bottone rapido "Oggi" se fuori data -->
+      <div id="btn-today-wrapper" style="display: none; margin-bottom: 12px; text-align: center;">
+        <button class="btn-secondary" id="btn-go-today" style="height: 36px; padding: 0 16px; font-size: 13px; display: inline-flex; width: auto; border-radius: 20px;">
+          Ritorna ad Oggi 📅
+        </button>
+      </div>
+
+      <!-- Lista Interventi -->
+      <div class="jobs-list" id="dashboard-jobs-list">
+        <!-- Generato Dinamicamente da JS -->
+        <div class="no-jobs">
+          <span class="icon">📭</span>
+          Nessun intervento programmato per oggi.
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. VISTA INSERIMENTO / MODIFICA LAVORO (FORM) -->
+    <section id="view-form" class="app-view">
+      <div class="card">
+        <h2 class="card-title" id="form-view-title">Nuovo Intervento</h2>
+        
+        <form id="job-form" autocomplete="off" onsubmit="return false;">
+          <input type="hidden" id="job-id-input">
+          
+          <!-- Data Intervento -->
+          <div class="form-group">
+            <label for="job-date-input">Data Intervento</label>
+            <input type="date" id="job-date-input" class="input-field" required>
+          </div>
+
+          <!-- Cliente -->
+          <div class="form-group">
+            <label for="job-client-input">Nome Cliente *</label>
+            <div class="input-voice-wrapper">
+              <input type="text" id="job-client-input" class="input-field" placeholder="es. Mario Rossi" required>
+              <button type="button" class="voice-btn" data-target="job-client-input" title="Ditta a voce">🎙️</button>
+            </div>
+          </div>
+
+          <!-- Indirizzo -->
+          <div class="form-group">
+            <label for="job-address-input">Indirizzo</label>
+            <div class="input-voice-wrapper">
+              <input type="text" id="job-address-input" class="input-field" placeholder="es. Via Roma 15, Milano">
+              <button type="button" class="voice-btn" data-target="job-address-input" title="Ditta a voce">🎙️</button>
+            </div>
+          </div>
+
+          <!-- Note rapide -->
+          <div class="form-group">
+            <label for="job-notes-input">Note sul Lavoro</label>
+            <div class="input-voice-wrapper">
+              <textarea id="job-notes-input" class="input-field" placeholder="Descrivi il problema o il lavoro svolto..."></textarea>
+              <button type="button" class="voice-btn textarea-voice-btn" data-target="job-notes-input" title="Ditta a voce">🎙️</button>
+            </div>
+          </div>
+
+          <!-- Ore lavorate (Stepper gigante) -->
+          <div class="form-group">
+            <label>Ore Lavorate</label>
+            <div class="hour-stepper">
+              <button type="button" class="stepper-btn" id="btn-hours-minus" aria-label="Meno mezz'ora">−</button>
+              <div class="stepper-value-wrapper">
+                <input type="number" step="0.5" min="0" value="1" id="job-hours-input" class="stepper-value">
+              </div>
+              <button type="button" class="stepper-btn" id="btn-hours-plus" aria-label="Più mezz'ora">+</button>
+            </div>
+            <div style="display: flex; gap: 8px; margin-top: 8px;">
+              <button type="button" class="btn-secondary quick-hour-btn" data-hours="1" style="height: 32px; font-size: 12px; flex: 1;">1 ora</button>
+              <button type="button" class="btn-secondary quick-hour-btn" data-hours="2" style="height: 32px; font-size: 12px; flex: 1;">2 ore</button>
+              <button type="button" class="btn-secondary quick-hour-btn" data-hours="4" style="height: 32px; font-size: 12px; flex: 1;">4 ore</button>
+              <button type="button" class="btn-secondary quick-hour-btn" data-hours="8" style="height: 32px; font-size: 12px; flex: 1;">8 ore</button>
+            </div>
+          </div>
+
+          <!-- Materiali Utilizzati (Dinamico) -->
+          <div class="materials-section">
+            <div class="materials-section-title">
+              <span>Materiali Utilizzati</span>
+              <button type="button" class="calendar-btn" id="btn-add-material" style="height: 36px; padding: 0 12px; font-size: 13px; background-color: var(--primary); border-color: var(--primary);">
+                + Aggiungi riga
+              </button>
+            </div>
+            
+            <div class="materials-list" id="form-materials-list">
+              <!-- Righe dei materiali aggiunte dinamicamente da JS -->
+            </div>
+            <p id="no-materials-text" style="color: var(--text-muted); font-size: 13px; text-align: center; padding: 8px 0;">
+              Nessun materiale aggiunto per ora.
+            </p>
+          </div>
+
+          <!-- Stato Pagamento -->
+          <div class="form-group">
+            <label>Stato Pagamento</label>
+            <div class="payment-selector">
+              <label class="payment-option" id="opt-paid">
+                <input type="radio" name="payment_status" value="paid" checked>
+                <span>🟢 Pagato</span>
+              </label>
+              <label class="payment-option" id="opt-unpaid">
+                <input type="radio" name="payment_status" value="unpaid">
+                <span>🔴 Da Pagare</span>
+              </label>
+              <label class="payment-option" id="opt-deposit">
+                <input type="radio" name="payment_status" value="deposit">
+                <span>🟡 Acconto</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Bottoni di Azione -->
+          <div class="action-btn-container">
+            <button type="button" class="btn-large btn-primary" id="btn-save-job">
+              💾 Salva Intervento
+            </button>
+            <button type="button" class="btn-large btn-secondary" id="btn-cancel-job">
+              Annulla
+            </button>
+            <button type="button" class="btn-large btn-danger" id="btn-delete-job" style="display: none; margin-top: 12px;">
+              🗑️ Elimina Intervento
+            </button>
+          </div>
+
+        </form>
+      </div>
+    </section>
+
+    <!-- 3. VISTA ARCHIVIO / RICERCA -->
+    <section id="view-search" class="app-view">
+      <div class="card">
+        <h2 class="card-title">Archivio & Ricerca</h2>
+        
+        <div class="search-bar-wrapper">
+          <div class="input-voice-wrapper">
+            <input type="text" id="search-input" class="input-field" placeholder="Cerca per cliente, indirizzo, note o materiali...">
+            <button type="button" class="voice-btn" data-target="search-input" title="Ditta a voce">🎙️</button>
+          </div>
+        </div>
+
+        <div class="search-results" id="search-results-list">
+          <div class="no-jobs">Digita qualcosa per cercare tra tutti gli interventi salvati.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. VISTA BACKUP & IMPOSTAZIONI -->
+    <section id="view-backup" class="app-view">
+      <div class="card">
+        <h2 class="card-title">Impostazioni & Backup</h2>
+        
+        <div class="backup-section">
+          <div class="info-box">
+            Tutti i tuoi dati sono salvati localmente in modo sicuro sulla memoria di questo telefono. Non vengono inviati a nessun server esterno.
+          </div>
+
+          <h3>Salva i tuoi Dati</h3>
+          <p style="font-size: 14px; color: var(--text-secondary);">Esporta regolarmente un file di backup per non rischiare di perdere i tuoi interventi in caso di guasto o smarrimento dello smartphone.</p>
+          
+          <div class="backup-actions-grid">
+            <button class="btn-large btn-primary" id="btn-export-data">
+              📤 Esporta Backup (JSON)
+            </button>
+            
+            <button class="btn-large btn-secondary" id="btn-trigger-import">
+              📥 Importa Backup (JSON)
+            </button>
+            <input type="file" id="file-import-input" accept=".json">
+          </div>
+
+          <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 16px 0;">
+
+          <h3 style="color: var(--danger-border);">Pulisci Database</h3>
+          <p style="font-size: 14px; color: var(--text-secondary);">Cancella tutti gli interventi presenti nell'app. Assicurati di avere un backup prima di farlo.</p>
+          <button class="btn-large btn-danger" id="btn-clear-data" style="margin-top: 8px;">
+            ⚠️ Elimina Tutti i Dati
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- PULSANTE FLOTTANTE RAPIDO (FAB) PER AGGIUNGERE UN INTERVENTO -->
+  <button class="fab" id="btn-fab-add" aria-label="Nuovo Intervento">+</button>
+
+  <!-- BARRA DI NAVIGAZIONE INFERIORE (MENU) -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active-nav" data-target-view="view-dashboard">
+      <span class="nav-icon">📅</span>
+      <span>Oggi</span>
+    </button>
+    <button class="nav-btn" data-target-view="view-form" id="nav-btn-form">
+      <span class="nav-icon">✏️</span>
+      <span>Nuovo</span>
+    </button>
+    <button class="nav-btn" data-target-view="view-search">
+      <span class="nav-icon">🔍</span>
+      <span>Cerca</span>
+    </button>
+    <button class="nav-btn" data-target-view="view-backup">
+      <span class="nav-icon">⚙️</span>
+      <span>Backup</span>
+    </button>
+  </nav>
+
+  <!-- ELEMENTO TOAST PER NOTIFICHE A SCHERMO -->
+  <div id="toast-notification" class="toast">
+    <span id="toast-message">Salvataggio completato!</span>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
